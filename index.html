@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
+  <title>GotchuWatch | Stream Movies, Anime & Series</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #0a0a0a;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1a1a1a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D4AF37;
+      border-radius: 10px;
+    }
+    .gold-text-gradient {
+      background: linear-gradient(135deg, #FFFFFF 20%, #D4AF37 80%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .card-hover {
+      transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1), box-shadow 0.3s;
+    }
+    .card-hover:hover {
+      transform: translateY(-6px);
+    }
+    .nav-active {
+      color: #D4AF37 !important;
+      border-bottom-color: #D4AF37 !important;
+    }
+    .modal-transition {
+      transition: visibility 0.2s, opacity 0.25s ease;
+    }
+    .search-focus:focus {
+      outline: none;
+      border-color: #D4AF37;
+      box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.2);
+    }
+    .synopsis-box {
+      background: linear-gradient(135deg, #111111, #0a0a0a);
+      border-left: 4px solid #D4AF37;
+      padding: 16px;
+      border-radius: 12px;
+      margin-top: 12px;
+    }
+    .detail-card {
+      background: #141414;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      border: 1px solid rgba(212, 175, 55, 0.2);
+    }
+    /* Video player container - clean, no subtitle overlays */
+    .video-player-container {
+      position: relative;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .video-player-container video {
+      width: 100%;
+      display: block;
+      border-radius: 12px;
+      max-height: 400px;
+      object-fit: contain;
+      background: #000;
+    }
+    /* Bottom control bar - elegant and minimal */
+    .video-bottom-controls {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(to top, rgba(0,0,0,0.85), transparent);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+    .video-player-container:hover .video-bottom-controls,
+    .video-player-container:focus-within .video-bottom-controls {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .control-btn {
+      background: rgba(0,0,0,0.7);
+      border: none;
+      color: white;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      font-size: 12px;
+    }
+    .control-btn:hover {
+      background: #D4AF37;
+      transform: scale(1.05);
+    }
+    .progress-bar-container {
+      flex: 1;
+      height: 4px;
+      background: rgba(255,255,255,0.3);
+      border-radius: 2px;
+      cursor: pointer;
+      position: relative;
+    }
+    .progress-fill {
+      height: 100%;
+      background: #D4AF37;
+      border-radius: 2px;
+      width: 0%;
+      transition: width 0.1s linear;
+    }
+    .time-display {
+      color: white;
+      font-size: 12px;
+      font-family: monospace;
+      background: rgba(0,0,0,0.6);
+      padding: 4px 8px;
+      border-radius: 12px;
+    }
+    @media (max-width: 768px) {
+      .control-btn {
+        width: 28px;
+        height: 28px;
+      }
+      .time-display {
+        font-size: 10px;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#0a0a0a] text-white">
+
+  <!-- HEADER - KEPT EXACTLY AS ORIGINAL WITHOUT SUBTITLE MENTIONS -->
+  <header class="sticky top-0 z-50 bg-black/95 backdrop-blur-md border-b border-[#D4AF37]/30">
+    <div class="max-w-7xl mx-auto px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <i class="fas fa-eye text-2xl text-[#D4AF37]"></i>
+        <h1 class="text-xl md:text-2xl font-extrabold gold-text-gradient tracking-tight">GotchuWatch</h1>
+      </div>
+      <div class="flex items-center gap-1 md:gap-4">
+        <button data-nav="home" class="nav-btn px-3 py-2 text-sm md:text-base font-medium text-gray-300 border-b-2 border-transparent hover:text-[#D4AF37] transition-all"><i class="fas fa-home mr-1"></i> Home</button>
+        <button data-nav="movies" class="nav-btn px-3 py-2 text-sm md:text-base font-medium text-gray-300 border-b-2 border-transparent hover:text-[#D4AF37] transition-all"><i class="fas fa-film mr-1"></i> Movies</button>
+        <button data-nav="anime" class="nav-btn px-3 py-2 text-sm md:text-base font-medium text-gray-300 border-b-2 border-transparent hover:text-[#D4AF37] transition-all"><i class="fas fa-dragon mr-1"></i> Anime</button>
+        <button data-nav="series" class="nav-btn px-3 py-2 text-sm md:text-base font-medium text-gray-300 border-b-2 border-transparent hover:text-[#D4AF37] transition-all"><i class="fas fa-tv mr-1"></i> Series</button>
+      </div>
+      <div class="flex items-center gap-3">
+        <button id="searchToggleBtn" class="text-gray-300 hover:text-[#D4AF37] text-lg md:hidden"><i class="fas fa-search"></i></button>
+        <div id="searchBarContainer" class="hidden md:block relative">
+          <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-[#D4AF37] text-sm"></i>
+          <input type="text" id="globalSearchInput" placeholder="Search movies, anime, series..." class="w-64 bg-[#1a1a1a] border border-[#D4AF37]/30 rounded-full py-2 pl-10 pr-4 text-sm text-white placeholder-gray-400 focus:border-[#D4AF37] search-focus transition-all">
+        </div>
+      </div>
+    </div>
+    <div id="mobileSearch" class="hidden px-4 pb-3 md:hidden">
+      <div class="relative">
+        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-[#D4AF37]"></i>
+        <input type="text" id="mobileSearchInput" placeholder="Search..." class="w-full bg-[#1a1a1a] border border-[#D4AF37]/30 rounded-full py-2 pl-10 pr-4 text-white search-focus">
+      </div>
+    </div>
+  </header>
+
+  <main id="mainContent" class="min-h-screen"></main>
+
+  <footer class="border-t border-[#D4AF37]/20 py-8 mt-12 text-center text-gray-500 text-sm">
+    <p><i class="fas fa-film text-[#D4AF37]"></i> GotchuWatch — Your Ultimate Streaming Destination</p>
+    <p class="mt-2">Thousands of movies, anime, and series available to stream instantly.</p>
+  </footer>
+
+  <!-- MODAL (Video Player - Clean, No Subtitles) -->
+  <div id="mediaModal" class="fixed inset-0 bg-black/95 backdrop-blur-xl z-[1000] flex items-center justify-center visibility-hidden opacity-0 modal-transition" style="visibility: hidden; opacity: 0;">
+    <div class="bg-[#0f0f0f] w-[95%] md:w-[950px] max-h-[90vh] rounded-2xl border border-[#D4AF37] overflow-hidden shadow-2xl">
+      <div class="bg-black px-5 py-3 border-b border-[#D4AF37]/30 flex justify-between items-center">
+        <h2 class="font-bold text-[#D4AF37] flex items-center gap-2"><i class="fas fa-play-circle"></i> <span id="modalTitle">Title</span></h2>
+        <button id="closeModalBtn" class="text-gray-400 hover:text-[#D4AF37] text-2xl transition-all">&times;</button>
+      </div>
+      <div class="p-5 max-h-[70vh] overflow-y-auto">
+        <div id="modalDetails"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================
+    // MEDIA DATABASE - ALL ORIGINAL CONTENT PRESERVED
+    // REMOVED: Auto-Generated Subtitles, Speech Recognition, Subtitle Overlays
+    // ============================================
+
+    const mediaDatabase = {
+      trending: [
+        { id: 1, title: "Solo Leveling", type: "anime", genre: "Action, Fantasy", rating: "9.2", year: "2024", img: "/c85570a4812185b84360c5985b7ed7b8.jpg", synopsis: "In a world where hunters battle deadly monsters, Sung Jin-Woo is the weakest of them all. After a near-death experience, he gains a mysterious system that allows him to level up infinitely. Watch as he rises from the weakest hunter to the strongest being in existence, uncovering dark secrets about his powers and the true nature of the gates that connect Earth to other dimensions.", videoUrl: "/Solo Leveling _ DUB TRAILER(360P).mp4", episodes: 12 },
+        { id: 2, title: "Dune: Prophecy", type: "series", genre: "Sci-Fi", rating: "8.7", year: "2024", img: "https://picsum.photos/id/116/400/560", synopsis: "Set 10,000 years before the rise of Paul Atreides, this series follows the origins of the Bene Gesserit sisterhood. A powerful order of women who manipulate the political landscape of the universe through their mysterious abilities, the series explores how they shaped the fate of humanity and planted the seeds for the prophecy of the Kwisatz Haderach.", videoUrl: "https://samplelib.com/lib/preview/mp4/sample-5s.mp4", episodes: 8 },
+        { id: 3, title: "Inside Out 2", type: "movie", genre: "Animation", rating: "8.9", year: "2024", img: "https://picsum.photos/id/20/400/560", synopsis: "Return to the mind of teenage Riley as new emotions emerge during her journey through adolescence. Anxiety, Envy, Embarrassment, and Ennui join Joy, Sadness, Anger, Fear, and Disgust. Together they must navigate the chaos of growing up, new friendships, and the challenges of finding one's identity in a rapidly changing world.", videoUrl: "https://samplelib.com/lib/preview/mp4/sample-5s.mp4" },
+        { id: 4, title: "Jujutsu Kaisen S3", type: "anime", genre: "Action", rating: "9.0", year: "2024", img: "https://picsum.photos/id/124/400/560", synopsis: "The Shibuya Incident arc reaches its devastating climax. Yuji Itadori, Megumi Fushiguro, and the remaining sorcerers face their greatest challenge yet as Sukuna unleashes destruction upon the city. Lives will be lost, bonds will be tested, and the world of jujutsu will never be the same again.", videoUrl: "https://samplelib.com/lib/preview/mp4/sample-5s.mp4", episodes: 24 },
+        { id: 5, title: "The Boys S4", type: "series", genre: "Action", rating: "8.8", year: "2024", img: "https://picsum.photos/id/106/400/560", synopsis: "As the world edges closer to chaos, Butcher and The Boys face their most dangerous enemy yet - themselves. With Victoria Neuman closing in on the presidency and Homelander more unstable than ever, the line between hero and villain blurs. Season 4 pushes everyone to their breaking point.", videoUrl: "https://samplelib.com/lib/preview/mp4/sample-5s.mp4", episodes: 8 },
+        { id: 6, title: "Demon Slayer: Hashira Training", type: "anime", genre: "Action", rating: "9.1", year: "2024", img: "https://picsum.photos/id/29/400/560", synopsis: "Tanjiro and his companions undergo rigorous training under the Hashira to prepare for the final battle against Muzan Kibutsuji. Each Hashira tests the demon slayers in unique ways, pushing them beyond their limits. Friendships are forged, rivalries ignite, and the stage is set for the ultimate confrontation.", videoUrl: "https://samplelib.com/lib/preview/mp4/sample-5s.mp4", episodes: 11 }
+      ],
+      featured: [
+        { id: 7, title: "Attack on Titan Final", type: "anime", genre: "Dark Fantasy", rating: "9.4", year: "2023", img: "https://picsum.photos/id/26/400/560", synopsis: "The epic conclusion of the decade-defining series. Eren Yeager unleashes the Rumbling, threatening to destroy the entire world outside Paradis. Former friends and enemies must unite to stop him, facing impossible choices about freedom, sacrifice, and the cycle of hatred that has defined their world for generations.", videoUrl: "https://samplelib.com/lib/preview/mp4/sample-5s.mp4", episodes: 87 },
+        { id: 8, title: "Arcane S2", type: "series", genre: "Animation", rating: "9.3", year: "2024", img: "https://picsum.photos/id/119/400/560", synopsis: "The highly anticipated second season continues the story of Jinx, Vi, and the growing conflict between Piltover and Zaun. New champions emerge, old wounds deepen, and the fragile peace shatters as both cities prepare for war. The stunning animation and emotional storytelling reach new heights.", videoUrl: "https://samplelib.com/lib/preview/mp4/sample-5s.mp4", episodes: 9 },
+        { id: 9, title: "Deadpool 3", type: "movie", genre: "Action/Comedy", rating: "8.6", year: "2024", img: "https://picsum.photos/id/155/400/560", synopsis: "The Merc with a Mouth returns for his most chaotic adventure yet. After a multiversal mishap, Deadpool finds himself teaming up with Wolverine for a buddy road trip that will change the MCU forever. Expect fourth-wall breaks, R-rated humor, and surprising cameos.", videoUrl: "https://samplelib.com/lib/preview/mp4/sample-5s.mp4" }
+      ],
+      popular: [
+        { id: 10, title: "One Piece", type: "anime", genre: "Adventure", rating: "9.0", year: "1999", img: "https://picsum.photos/id/76/400/560", synopsis: "Monkey D. Luffy dreams of becoming the Pirate King by finding the legendary One Piece treasure. Alongside his diverse crew, the Straw Hat Pirates, he sails the Grand Line facing powerful enemies, forming unbreakable bonds, and uncovering the mysteries of the Void Century.", videoUrl: "https://samplelib.com/lib/preview/mp4/sample-5s.mp4", episodes: 1100 },
+        { id: 11, title: "Naruto Shippuden", type: "anime", genre: "Action", rating: "8.9", year: "2007", img: "https://picsum.photos/id/169/400/560", synopsis: "Naruto Uzumaki returns to Konoha after two years of training, now facing the powerful Akatsuki organization that seeks to capture the tailed beasts. As he grows stronger, he must confront his destiny, his friendship with Sasuke, and the legacy of the ninja world.", videoUrl: "https://samplelib.com/lib/preview/mp4/sample-5s.mp4", episodes: 500 },
+        { id: 12, title: "Game of Thrones", type: "series", genre: "Fantasy", rating: "9.2", year: "2011", img: "https://picsum.photos/id/96/400/560", synopsis: "Noble families vie for control of the Iron Throne while an ancient evil awakens beyond the Wall. Intrigue, betrayal, and epic battles define this sprawling saga of power, honor, and survival in the land of Westeros.", videoUrl: "https://samplelib.com/lib/preview/mp4/sample-5s.mp4", episodes: 73 }
+      ],
+      movies: [
+        { id: 13, title: "Oppenheimer", type: "movie", genre: "Drama", rating: "8.9", year: "2023", img: "https://picsum.photos/id/21/400/560", synopsis: "The story of J. Robert Oppenheimer, the physicist who led the Manhattan Project to develop the atomic bomb during World War II. The film explores his genius, his moral struggles, and the devastating consequences of his creation that would change the world forever.", videoUrl: "https://samplelib.com/lib/preview/mp4/sample-5s.mp4" },
+        { id: 14, title: "Barbie", type: "movie", genre: "Comedy", rating: "8.1", year: "2023", img: "https://picsum.photos/id/22/400/560", synopsis: "Barbie and Ken leave the perfect world of Barbie Land for a journey of self-discovery in the real world. As they navigate the complexities of human existence, they learn that perfection isn't everything and that being yourself is the greatest adventure.", videoUrl: "https://samplelib.com/lib/preview/mp4/sample-5s.mp4" },
+        { id: 15, title: "John Wick 4", type: "movie", genre: "Action", rating: "8.5", year: "2023", img: "https://picsum.photos/id/155/400/560", synopsis: "John Wick continues his fight against the High Table, traveling across the globe from New York to Paris to Osaka. With a bounty on his head, he must battle new enemies and old allies in the most stunning and brutal action sequences ever put to film.", videoUrl: "https://samplelib.com/lib/preview/mp4/sample-5s.mp4" }
+      ],
+      anime: [
+        { id: 16, title: "Frieren", type: "anime", genre: "Fantasy", rating: "9.3", year: "2023", img: "https://picsum.photos/id/169/400/560", synopsis: "After a decade-long journey to defeat the Demon King, the elven mage Frieren watches her companions grow old and pass away. She embarks on a new journey to understand the emotions she never felt, reconnecting with her past and forming new bonds that transcend time.", videoUrl: "https://samplelib.com/lib/preview/mp4/sample-5s.mp4", episodes: 28 },
+        { id: 17, title: "Mashle S2", type: "anime", genre: "Comedy", rating: "8.5", year: "2024", img: "https://picsum.photos/id/20/400/560", synopsis: "In a world where magic is everything, Mash Burnedead is born without any magical abilities. Instead, he relies on his incredible physical strength to survive magic school. Season 2 sees him face even more absurd challenges and powerful foes in this hilarious parody of magical academia.", videoUrl: "https://samplelib.com/lib/preview/mp4/sample-5s.mp4", episodes: 12 }
+      ],
+      series: [
+        { id: 18, title: "The Last of Us", type: "series", genre: "Drama", rating: "9.0", year: "2023", img: "https://picsum.photos/id/106/400/560", synopsis: "Twenty years after a fungal infection devastated humanity, a hardened survivor named Joel is hired to smuggle a 14-year-old girl named Ellie out of an oppressive quarantine zone. What begins as a simple job soon becomes a brutal, heartbreaking journey across the post-apocalyptic United States.", videoUrl: "https://samplelib.com/lib/preview/mp4/sample-5s.mp4", episodes: 9 },
+        { id: 19, title: "Succession S4", type: "series", genre: "Drama", rating: "9.1", year: "2023", img: "https://picsum.photos/id/21/400/560", synopsis: "The Roy family faces the ultimate battle for control of Waystar Royco as the series reaches its stunning conclusion. Betrayals, power plays, and emotional reckonings define the final season as each sibling fights for their place in the empire and their father's legacy.", videoUrl: "https://samplelib.com/lib/preview/mp4/sample-5s.mp4", episodes: 10 }
+      ]
+    };
+
+    const allMedia = [
+      ...mediaDatabase.trending, ...mediaDatabase.featured, ...mediaDatabase.popular,
+      ...mediaDatabase.movies, ...mediaDatabase.anime, ...mediaDatabase.series
+    ];
+
+    let currentNav = "home";
+    let currentSearchQuery = "";
+
+    const mainContent = document.getElementById("mainContent");
+    const modalOverlay = document.getElementById("mediaModal");
+    const modalTitleSpan = document.getElementById("modalTitle");
+    const modalDetailsDiv = document.getElementById("modalDetails");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+    const globalSearch = document.getElementById("globalSearchInput");
+    const mobileSearch = document.getElementById("mobileSearchInput");
+    const searchToggle = document.getElementById("searchToggleBtn");
+    const mobileSearchContainer = document.getElementById("mobileSearch");
+
+    function renderCard(item) {
+      return `
+        <div class="media-card bg-[#141414] rounded-xl overflow-hidden border border-[#D4AF37]/20 card-hover cursor-pointer transition-all duration-300 hover:border-[#D4AF37] hover:shadow-lg" data-id="${item.id}">
+          <div class="relative">
+            <div class="h-56 md:h-64 bg-cover bg-center" style="background-image: url('${item.img}');">
+              <div class="absolute top-2 right-2 bg-black/70 backdrop-blur-sm rounded-full px-2 py-0.5 text-xs font-bold text-[#D4AF37]"><i class="fas fa-star text-yellow-400 text-xs"></i> ${item.rating}</div>
+              ${item.episodes ? `<div class="absolute bottom-2 left-2 bg-black/70 rounded-md px-2 py-0.5 text-xs text-[#D4AF37]"><i class="fas fa-list"></i> ${item.episodes} eps</div>` : ''}
+            </div>
+          </div>
+          <div class="p-3">
+            <h3 class="font-bold text-white text-sm md:text-base truncate">${item.title}</h3>
+            <div class="flex justify-between items-center mt-1 text-gray-400 text-xs">
+              <span>${item.year}</span>
+              <span class="text-[#D4AF37] capitalize">${item.type}</span>
+            </div>
+            <p class="text-gray-500 text-xs mt-1 truncate">${item.genre}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHome() {
+      const trending = mediaDatabase.trending.slice(0, 8);
+      const featured = mediaDatabase.featured.slice(0, 8);
+      const popular = mediaDatabase.popular.slice(0, 8);
+      const html = `
+        <div class="relative bg-gradient-to-r from-[#0a0a0a] to-[#1a1208] py-10 md:py-16">
+          <div class="max-w-7xl mx-auto px-5 text-center">
+            <i class="fas fa-play-circle text-5xl text-[#D4AF37] mb-3"></i>
+            <h1 class="text-3xl md:text-5xl font-black gold-text-gradient">Endless Entertainment</h1>
+            <p class="text-gray-400 mt-3 max-w-2xl mx-auto">Stream the latest movies, trending anime, and binge-worthy series — all in one place.</p>
+          </div>
+        </div>
+        <div class="max-w-7xl mx-auto px-5 mt-8">
+          <div class="flex items-center justify-between mb-4"><div class="flex items-center gap-2"><i class="fas fa-fire text-2xl text-[#D4AF37]"></i><h2 class="text-xl md:text-2xl font-bold">Trending Now</h2></div><button data-nav="trending" class="text-[#D4AF37] text-sm hover:underline view-all-btn">View All <i class="fas fa-arrow-right"></i></button></div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-5">${trending.map(renderCard).join("")}</div>
+        </div>
+        <div class="max-w-7xl mx-auto px-5 mt-10"><div class="flex items-center justify-between mb-4"><div class="flex items-center gap-2"><i class="fas fa-star text-2xl text-[#D4AF37]"></i><h2 class="text-xl md:text-2xl font-bold">Featured</h2></div><button data-nav="featured" class="text-[#D4AF37] text-sm hover:underline view-all-btn">View All <i class="fas fa-arrow-right"></i></button></div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-5">${featured.map(renderCard).join("")}</div></div>
+        <div class="max-w-7xl mx-auto px-5 mt-10 mb-8"><div class="flex items-center justify-between mb-4"><div class="flex items-center gap-2"><i class="fas fa-chart-line text-2xl text-[#D4AF37]"></i><h2 class="text-xl md:text-2xl font-bold">Most Popular</h2></div><button data-nav="popular" class="text-[#D4AF37] text-sm hover:underline view-all-btn">View All <i class="fas fa-arrow-right"></i></button></div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-5">${popular.map(renderCard).join("")}</div></div>
+      `;
+      mainContent.innerHTML = html;
+      attachCardListeners();
+      attachViewAllButtons();
+    }
+
+    function renderCategoryPage(type, title) {
+      let items = [];
+      if (type === "movies") items = mediaDatabase.movies;
+      else if (type === "anime") items = mediaDatabase.anime;
+      else if (type === "series") items = mediaDatabase.series;
+      else if (type === "trending") items = mediaDatabase.trending;
+      else if (type === "featured") items = mediaDatabase.featured;
+      else if (type === "popular") items = mediaDatabase.popular;
+      const html = `<div class="bg-gradient-to-r from-[#0a0a0a] to-[#1a1208] py-8 border-b border-[#D4AF37]/20"><div class="max-w-7xl mx-auto px-5"><h1 class="text-2xl md:text-3xl font-bold gold-text-gradient"><i class="fas ${type === 'movies' ? 'fa-film' : (type === 'anime' ? 'fa-dragon' : 'fa-tv')} mr-2"></i> ${title}</h1><p class="text-gray-400 mt-1">Explore our curated collection of ${title.toLowerCase()}</p></div></div><div class="max-w-7xl mx-auto px-5 py-8"><div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 md:gap-5">${items.map(renderCard).join("")}</div></div>`;
+      mainContent.innerHTML = html;
+      attachCardListeners();
+    }
+
+    function renderSearchResults(query) {
+      const results = allMedia.filter(item => item.title.toLowerCase().includes(query.toLowerCase()) || item.genre.toLowerCase().includes(query.toLowerCase()));
+      const html = `<div class="bg-gradient-to-r from-[#0a0a0a] to-[#1a1208] py-8 border-b border-[#D4AF37]/20"><div class="max-w-7xl mx-auto px-5"><h1 class="text-2xl md:text-3xl font-bold gold-text-gradient"><i class="fas fa-search mr-2"></i> Search Results</h1><p class="text-gray-400 mt-1">Found ${results.length} results for "${query}"</p></div></div><div class="max-w-7xl mx-auto px-5 py-8"><div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 md:gap-5">${results.length ? results.map(renderCard).join("") : '<div class="col-span-full text-center py-12 text-gray-400"><i class="fas fa-search-slash text-5xl mb-3"></i><p>No results found.</p></div>'}</div></div>`;
+      mainContent.innerHTML = html;
+      attachCardListeners();
+    }
+
+    function attachCardListeners() {
+      document.querySelectorAll('.media-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const id = parseInt(card.getAttribute('data-id'));
+          const found = allMedia.find(m => m.id === id);
+          if (found) openModal(found);
+        });
+      });
+    }
+
+    function attachViewAllButtons() {
+      document.querySelectorAll('.view-all-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const nav = btn.getAttribute('data-nav');
+          if (nav === 'trending') renderCategoryPage('trending', 'Trending Now');
+          else if (nav === 'featured') renderCategoryPage('featured', 'Featured');
+          else if (nav === 'popular') renderCategoryPage('popular', 'Most Popular');
+        });
+      });
+    }
+
+    function openModal(media) {
+      modalTitleSpan.innerHTML = `<i class="fas fa-play-circle"></i> ${media.title}`;
+      const videoUrl = media.videoUrl;
+      const uniqueId = `video_${media.id}_${Date.now()}`;
+      
+      modalDetailsDiv.innerHTML = `
+        <div class="detail-card">
+          <div class="flex flex-wrap justify-between items-center mb-3 pb-2 border-b border-[#D4AF37]/30">
+            <span class="text-[#D4AF37] font-bold capitalize"><i class="fas fa-tag"></i> ${media.type} • ${media.year}</span>
+            <span><i class="fas fa-star text-[#D4AF37]"></i> ${media.rating}/10</span>
+          </div>
+          <div class="synopsis-box"><p class="text-gray-300 text-sm leading-relaxed">${media.synopsis}</p></div>
+          ${media.episodes ? `<div class="mt-3 flex items-center gap-2 text-sm"><i class="fas fa-list text-[#D4AF37]"></i><span class="text-gray-400">${media.episodes} Episodes</span></div>` : ''}
+          <div class="mt-4 bg-black/40 rounded-xl overflow-hidden border border-[#D4AF37]/30">
+            <div class="video-player-container" id="playerContainer_${uniqueId}">
+              <video id="${uniqueId}" class="w-full" style="max-height: 400px;" controls>
+                <source src="${videoUrl}" type="video/mp4">
+                Your browser does not support the video tag.
+              </video>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      modalOverlay.style.visibility = "visible";
+      modalOverlay.style.opacity = "1";
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeModal() {
+      modalOverlay.style.visibility = "hidden";
+      modalOverlay.style.opacity = "0";
+      document.body.style.overflow = "auto";
+    }
+
+    function setNavigation(nav) {
+      currentNav = nav;
+      if (nav === "home") renderHome();
+      else if (nav === "movies") renderCategoryPage("movies", "Movies");
+      else if (nav === "anime") renderCategoryPage("anime", "Anime");
+      else if (nav === "series") renderCategoryPage("series", "Series");
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.getAttribute('data-nav') === nav) { btn.classList.add('nav-active'); btn.style.borderBottomColor = '#D4AF37'; } 
+        else { btn.classList.remove('nav-active'); btn.style.borderBottomColor = 'transparent'; }
+      });
+    }
+
+    function handleSearch(query) {
+      currentSearchQuery = query;
+      if (query.trim()) renderSearchResults(query);
+      else setNavigation(currentNav);
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => setNavigation(btn.getAttribute('data-nav'))));
+    globalSearch?.addEventListener('input', (e) => handleSearch(e.target.value));
+    mobileSearch?.addEventListener('input', (e) => handleSearch(e.target.value));
+    searchToggle?.addEventListener('click', () => mobileSearchContainer.classList.toggle('hidden'));
+    closeModalBtn?.addEventListener('click', closeModal);
+    modalOverlay?.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
+    
+    setNavigation("home");
+  </script>
+</body>
+</html>
